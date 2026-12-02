@@ -23,7 +23,7 @@ final class IbexaSetupCommand
     private const string UPSUN_RESOURCES_PATH = __DIR__ . '/../../../resources/upsun';
 
     public function __construct(
-        #[Autowire('%kernel.project_dir%')]
+        #[Autowire(param: 'kernel.project_dir')]
         private readonly string $projectDir,
     ) {}
 
