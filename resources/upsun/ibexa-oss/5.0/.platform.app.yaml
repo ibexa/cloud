@@ -67,6 +67,8 @@ variables:
         # Change this if you use a different env than "prod"
         # If you change to "dev" remove "--no-dev" from the `composer install` command.
         APP_ENV: prod
+        # Limits the number of parallel JS/CSS minimizer workers in Encore production builds to keep build memory low (0 disables parallel workers).
+        IBEXA_ENCORE_MINIMIZER_PARALLEL: 1
         # Uncomment if you want to use DFS clustering:
         # NOTE: Recommended on PE Dedicated cluster setup. Required if using Legacy Bridge on PE dedicated cluster setup.
         #PLATFORMSH_DFS_NFS_PATH: 'dfsdata'
