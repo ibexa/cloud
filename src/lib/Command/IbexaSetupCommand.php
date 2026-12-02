@@ -42,12 +42,7 @@ final class IbexaSetupCommand
 
         $fileSystem = new Filesystem();
 
-        $files = new Finder();
-        $files
-            ->in(self::UPSUN_RESOURCES_PATH)
-            ->ignoreDotFiles(false)
-            ->followLinks()
-            ->files();
+        $files = $this->getFiles();
 
         $progressBar = new ProgressBar($io);
         $progressBar->start($files->count());
@@ -68,5 +63,17 @@ final class IbexaSetupCommand
         $io->info('Upsun config files installed successfully');
 
         return Command::SUCCESS;
+    }
+
+    private function getFiles(): Finder
+    {
+        $finder = new Finder();
+        $finder
+            ->in(self::UPSUN_RESOURCES_PATH)
+            ->ignoreDotFiles(false)
+            ->followLinks()
+            ->files();
+
+        return $finder;
     }
 }
