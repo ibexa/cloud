@@ -1,7 +1,7 @@
 Varnish VCL tests
 =================
 
-`varnishtest` cases for `resources/upsun/common/6.0/.platform/varnish.vcl` and `varnish9.vcl`, the
+`varnishtest` cases for `resources/upsun/.platform/varnish.vcl` and `varnish9.vcl`, the
 VCLs shipped to Upsun / Ibexa Cloud installations.
 
 They load the real VCL file into a real Varnish and assert on the request the **backend** receives,
@@ -27,7 +27,7 @@ docker build -t ibexa-varnishtest:6.0 tests/varnish
 IMAGE=ibexa-varnishtest:6.0 tests/varnish/run.sh
 
 docker build -t ibexa-varnishtest:9 -f tests/varnish/Dockerfile-9 tests/varnish
-IMAGE=ibexa-varnishtest:9 VCL=resources/upsun/common/6.0/.platform/varnish9.vcl tests/varnish/run.sh
+IMAGE=ibexa-varnishtest:9 VCL=resources/upsun/.platform/varnish9.vcl tests/varnish/run.sh
 ```
 
 Notes
