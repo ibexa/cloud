@@ -18,13 +18,13 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 
 #[AsCommand(name: 'ibexa:cloud:setup', description: 'Runs post install configuration tool.')]
-final class IbexaSetupCommand
+final readonly class IbexaSetupCommand
 {
     private const string UPSUN_RESOURCES_PATH = __DIR__ . '/../../../resources/upsun';
 
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
-        private readonly string $projectDir,
+        private string $projectDir,
     ) {}
 
     public function __invoke(
