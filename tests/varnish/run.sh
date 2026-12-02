@@ -12,13 +12,13 @@
 #   IMAGE=ibexa-varnishtest:7 tests/varnish/run.sh
 #
 #   docker build -t ibexa-varnishtest:9 -f tests/varnish/Dockerfile-9 tests/varnish
-#   IMAGE=ibexa-varnishtest:9 VCL=resources/upsun/common/6.0/.platform/varnish9.vcl tests/varnish/run.sh
+#   IMAGE=ibexa-varnishtest:9 VCL=resources/upsun/.platform/varnish9.vcl tests/varnish/run.sh
 
 set -euo pipefail
 
 TESTDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOTDIR="$(cd "$TESTDIR/../.." && pwd)"
-VCL="${VCL:-$ROOTDIR/resources/upsun/common/6.0/.platform/varnish.vcl}"
+VCL="${VCL:-$ROOTDIR/resources/upsun/.platform/varnish.vcl}"
 IMAGE="${IMAGE:-ibexa-varnishtest:7}"
 
 WORKDIR="$(mktemp -d)"
