@@ -18,7 +18,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  */
 final class IbexaCloudBundleTest extends TestCase
 {
-    private const POPULATED_ENV_VARS = ['SESSION_HANDLER_ID', 'SESSION_SAVE_PATH'];
+    private const array SESSION_ENV_VARS = ['SESSION_HANDLER_ID', 'SESSION_SAVE_PATH'];
 
     /** @var array<string, mixed> */
     private array $originalServer;
@@ -26,7 +26,7 @@ final class IbexaCloudBundleTest extends TestCase
     /** @var array<string, mixed> */
     private array $originalEnv;
 
-    /** @var array<string, string|false> */
+    /** @var array<string, string> */
     private array $originalProcessEnv;
 
     protected function setUp(): void
@@ -35,10 +35,7 @@ final class IbexaCloudBundleTest extends TestCase
 
         $this->originalServer = $_SERVER;
         $this->originalEnv = $_ENV;
-        $this->originalProcessEnv = [];
-        foreach (self::POPULATED_ENV_VARS as $name) {
-            $this->originalProcessEnv[$name] = getenv($name);
-        }
+        $this->originalProcessEnv = getenv();
 
         $_SERVER['PLATFORM_RELATIONSHIPS'] = $this->encode(
             [
@@ -53,7 +50,7 @@ final class IbexaCloudBundleTest extends TestCase
         );
         $_SERVER['PLATFORM_ROUTES'] = $this->encode([]);
 
-        foreach (array_merge(self::POPULATED_ENV_VARS, ['SYMFONY_DOTENV_VARS']) as $name) {
+        foreach (array_merge(self::SESSION_ENV_VARS, ['SYMFONY_DOTENV_VARS']) as $name) {
             unset($_SERVER[$name], $_ENV[$name]);
         }
     }
@@ -63,57 +60,82 @@ final class IbexaCloudBundleTest extends TestCase
         $_SERVER = $this->originalServer;
         $_ENV = $this->originalEnv;
 
+        // the bundle populates the process environment too, so restore every name it may have
+        // touched, not only the session ones
+        foreach (array_keys(getenv()) as $name) {
+            if (!array_key_exists($name, $this->originalProcessEnv)) {
+                putenv($name);
+            }
+        }
+
         foreach ($this->originalProcessEnv as $name => $value) {
-            $value === false ? putenv($name) : putenv($name . '=' . $value);
+            putenv($name . '=' . $value);
         }
 
         parent::tearDown();
     }
 
-    public function testBuildPopulatesSessionEnvVars(): void
-    {
+    /**
+     * @param array<string, string> $presetEnvVars
+     * @param array<string, string|null> $expectedEnvVars
+     *
+     * @dataProvider provideForTestBuild
+     */
+    public function testBuild(
+        bool $onUpsun,
+        array $presetEnvVars,
+        array $expectedEnvVars
+    ): void {
+        if (!$onUpsun) {
+            unset($_SERVER['PLATFORM_RELATIONSHIPS'], $_SERVER['PLATFORM_ROUTES']);
+        }
+
+        foreach ($presetEnvVars as $name => $value) {
+            $_SERVER[$name] = $value;
+        }
+
         $bundle = new IbexaCloudBundle();
         $bundle->build(self::createStub(ContainerBuilder::class));
 
-        self::assertSame(NativeSessionHandler::class, $_SERVER['SESSION_HANDLER_ID']);
-        self::assertSame('rediscache.internal:6379', $_SERVER['SESSION_SAVE_PATH']);
+        foreach ($expectedEnvVars as $name => $value) {
+            if ($value === null) {
+                self::assertArrayNotHasKey($name, $_SERVER);
+            } else {
+                self::assertSame($value, $_SERVER[$name]);
+            }
+        }
     }
 
-    public function testBuildOverridesSessionEnvVarsComingFromDotEnv(): void
+    /**
+     * @return iterable<string, array{bool, array<string, string>, array<string, string|null>}>
+     */
+    public function provideForTestBuild(): iterable
     {
-        $_SERVER['SESSION_HANDLER_ID'] = 'session.handler.native_file';
-        $_SERVER['SESSION_SAVE_PATH'] = '/app/var/sessions/prod';
-        $_SERVER['SYMFONY_DOTENV_VARS'] = 'SESSION_HANDLER_ID,SESSION_SAVE_PATH';
+        $fromRelationship = [
+            'SESSION_HANDLER_ID' => NativeSessionHandler::class,
+            'SESSION_SAVE_PATH' => 'rediscache.internal:6379',
+        ];
 
-        $bundle = new IbexaCloudBundle();
-        $bundle->build(self::createStub(ContainerBuilder::class));
+        $fromDotEnv = [
+            'SESSION_HANDLER_ID' => 'session.handler.native_file',
+            'SESSION_SAVE_PATH' => '/app/var/sessions/prod',
+        ];
 
-        self::assertSame(NativeSessionHandler::class, $_SERVER['SESSION_HANDLER_ID']);
-        self::assertSame('rediscache.internal:6379', $_SERVER['SESSION_SAVE_PATH']);
-    }
+        yield 'nothing set' => [true, [], $fromRelationship];
 
-    public function testBuildKeepsSessionEnvVarsSetOutsideDotEnv(): void
-    {
-        $_SERVER['SESSION_HANDLER_ID'] = 'session.handler.native_file';
-        $_SERVER['SESSION_SAVE_PATH'] = '/app/var/sessions/prod';
+        yield 'values from .env' => [
+            true,
+            $fromDotEnv + ['SYMFONY_DOTENV_VARS' => 'SESSION_HANDLER_ID,SESSION_SAVE_PATH'],
+            $fromRelationship,
+        ];
 
-        $bundle = new IbexaCloudBundle();
-        $bundle->build(self::createStub(ContainerBuilder::class));
+        yield 'values set outside .env' => [true, $fromDotEnv, $fromDotEnv];
 
-        self::assertSame('session.handler.native_file', $_SERVER['SESSION_HANDLER_ID']);
-        self::assertSame('/app/var/sessions/prod', $_SERVER['SESSION_SAVE_PATH']);
-    }
-
-    public function testBuildLeavesEnvVarsAloneOutsideUpsun(): void
-    {
-        unset($_SERVER['PLATFORM_RELATIONSHIPS'], $_SERVER['PLATFORM_ROUTES'], $_SERVER['SESSION_SAVE_PATH']);
-        $_SERVER['SESSION_HANDLER_ID'] = 'session.handler.native_file';
-
-        $bundle = new IbexaCloudBundle();
-        $bundle->build(self::createStub(ContainerBuilder::class));
-
-        self::assertSame('session.handler.native_file', $_SERVER['SESSION_HANDLER_ID']);
-        self::assertArrayNotHasKey('SESSION_SAVE_PATH', $_SERVER);
+        yield 'outside Upsun' => [
+            false,
+            ['SESSION_HANDLER_ID' => 'session.handler.native_file'],
+            ['SESSION_HANDLER_ID' => 'session.handler.native_file', 'SESSION_SAVE_PATH' => null],
+        ];
     }
 
     public function testBootPopulatesSessionEnvVars(): void
