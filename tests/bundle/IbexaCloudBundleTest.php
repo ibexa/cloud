@@ -52,6 +52,10 @@ final class IbexaCloudBundleTest extends TestCase
             ]
         );
         $_SERVER['PLATFORM_ROUTES'] = $this->encode([]);
+
+        foreach (array_merge(self::POPULATED_ENV_VARS, ['SYMFONY_DOTENV_VARS']) as $name) {
+            unset($_SERVER[$name], $_ENV[$name]);
+        }
     }
 
     protected function tearDown(): void
@@ -79,12 +83,25 @@ final class IbexaCloudBundleTest extends TestCase
     {
         $_SERVER['SESSION_HANDLER_ID'] = 'session.handler.native_file';
         $_SERVER['SESSION_SAVE_PATH'] = '/app/var/sessions/prod';
+        $_SERVER['SYMFONY_DOTENV_VARS'] = 'SESSION_HANDLER_ID,SESSION_SAVE_PATH';
 
         $bundle = new IbexaCloudBundle();
         $bundle->build(self::createStub(ContainerBuilder::class));
 
         self::assertSame(NativeSessionHandler::class, $_SERVER['SESSION_HANDLER_ID']);
         self::assertSame('rediscache.internal:6379', $_SERVER['SESSION_SAVE_PATH']);
+    }
+
+    public function testBuildKeepsSessionEnvVarsSetOutsideDotEnv(): void
+    {
+        $_SERVER['SESSION_HANDLER_ID'] = 'session.handler.native_file';
+        $_SERVER['SESSION_SAVE_PATH'] = '/app/var/sessions/prod';
+
+        $bundle = new IbexaCloudBundle();
+        $bundle->build(self::createStub(ContainerBuilder::class));
+
+        self::assertSame('session.handler.native_file', $_SERVER['SESSION_HANDLER_ID']);
+        self::assertSame('/app/var/sessions/prod', $_SERVER['SESSION_SAVE_PATH']);
     }
 
     public function testBuildLeavesEnvVarsAloneOutsideUpsun(): void

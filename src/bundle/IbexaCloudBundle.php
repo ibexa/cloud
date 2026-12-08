@@ -29,8 +29,18 @@ final class IbexaCloudBundle extends Bundle
 
     private function populateEnvVars(): void
     {
+        $dotEnvVars = array_flip(
+            explode(',', $_SERVER['SYMFONY_DOTENV_VARS'] ?? $_ENV['SYMFONY_DOTENV_VARS'] ?? '')
+        );
+
         $envVars = (new UpsunEnvVarLoader())->loadEnvVars();
         foreach ($envVars as $name => $value) {
+            // an environment variable that Dotenv did not set is the operator's own, and wins over
+            // the relationships
+            if (array_key_exists($name, $_SERVER) && !isset($dotEnvVars[$name])) {
+                continue;
+            }
+
             $value = (string) $value;
 
             putenv($name . '=' . $value);
