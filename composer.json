@@ -15,7 +15,7 @@
     "prefer-stable": true,
     "require": {
         "php": ">=8.5",
-        "ibexa/core": "~6.0.x-dev",
+        "ibexa/core": "~6.0.0",
         "symfony/config": "^8.1",
         "symfony/dependency-injection": "^8.1",
         "symfony/event-dispatcher": "^8.1",
@@ -26,10 +26,10 @@
     "require-dev": {
         "dama/doctrine-test-bundle": "^8.2",
         "deptrac/deptrac": "^3.0",
-        "ibexa/behat": "~6.0.x-dev",
+        "ibexa/behat": "~6.0.0",
         "ibexa/code-style": "~2.3.1",
         "ibexa/phpstan": "~6.0.x-dev",
-        "ibexa/rector": "~6.0.x-dev",
+        "ibexa/rector": "~6.0.0",
         "ibexa/test-core": "~6.0.x-dev",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-phpunit": "^2.0",
